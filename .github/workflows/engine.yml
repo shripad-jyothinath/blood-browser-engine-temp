@@ -30,10 +30,12 @@ jobs:
         timeout-minutes: 60
         run: |
           export PATH="$HOME/.blood/bin:$PATH"
+          sed -i 's/blood build app.main -o/blood build app.main --symbols -o/' install.sh
           time ./install.sh build --prefix "$RUNNER_TEMP/stage"
           mkdir -p "$RUNNER_TEMP/out"
-          cp "$RUNNER_TEMP/stage/bin/blood-browser" "$RUNNER_TEMP/out/"
-          cd "$RUNNER_TEMP/out" && sha256sum blood-browser | tee SHA256SUMS && ls -l
+          cp "$RUNNER_TEMP/stage/bin/blood-browser" "$RUNNER_TEMP/out/blood-browser-names"
+          strip -o "$RUNNER_TEMP/out/blood-browser" "$RUNNER_TEMP/out/blood-browser-names"
+          cd "$RUNNER_TEMP/out" && sha256sum blood-browser* | tee SHA256SUMS && ls -l
       - uses: actions/upload-artifact@v7
         with:
           name: blood-browser-linux-x64
