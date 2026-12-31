@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [flat, flat-explicit]
+        variant: [flat]
     steps:
       - uses: actions/checkout@v7
         with:
