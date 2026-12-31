@@ -10,11 +10,11 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        variant: [one-list, plus-number, plus-floats, plus-pairs]
+        variant: [shadow, wrong-place, wrong-corner, raster]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,10 +29,10 @@ jobs:
         run: |
           export PATH="$HOME/.blood/bin:$PATH"
           case "${{ matrix.variant }}" in
-            plus-number) git checkout -q f05bd63 -- pkg/raster; sed -i 's/^    priv line: Vec<u8>$/&\n    priv extra: u64 = 0/' pkg/raster/canvas.blood;;
-            plus-floats) git checkout -q f05bd63 -- pkg/raster; sed -i 's/^    priv line: Vec<u8>$/&\n    priv extra: Vec<f32> = []/' pkg/raster/canvas.blood;;
-            plus-pairs) git checkout -q f05bd63 -- pkg/raster; sed -i 's/^    priv line: Vec<u8>$/&\n    priv extra: Vec<(f32, f32)> = []/' pkg/raster/canvas.blood;;
+            wrong-place) sed -i 's/split_px(x0).0 + to_px(kept\[at + 5\])/split_px(x0).0 + 1 + to_px(kept[at + 5])/' pkg/raster/shadow.blood;;
+            wrong-corner) sed -i 's/ && kept\[at + 3\] == fx && kept\[at + 4\] == fy/ /' pkg/raster/shadow.blood;;
           esac
-          git diff HEAD --stat -- pkg | tail -1; grep -n 'priv extra\|priv corners' pkg/raster/canvas.blood
-          /usr/bin/time -v blood check >o.txt 2>&1; grep -E 'rejected|refused|ok: check|Maximum resident|Elapsed' o.txt | cut -c1-330 | sort | uniq -c | sort -rn | head -8
-          for t in 'a remembered corner' 'equal boxes have' 'analytic corner shadows' 'rounded shadows count'; do blood test "raster.$t" 2>&1 | grep -E 'fail|assert|rejected|listed=' | tail -4; done
+          git diff -U0 -- pkg | grep '^[-+] '
+          k=(); for t in 'a remembered corner is the one integrated in place' 'equal boxes have equal shadows wherever they are' 'rounded shadows count their corners as work, and stop at the limit'; do k+=(-k "raster.$t"); done
+          if [ "${{ matrix.variant }}" = raster ]; then blood test pkg/raster >o.txt 2>&1; else blood test --all-reaching --exact "${k[@]}" >o.txt 2>&1; fi
+          echo "exit $?"; head -c 6000 o.txt; echo; echo ...; tail -c 3000 o.txt
