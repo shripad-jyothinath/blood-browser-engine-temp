@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [flat]
+        variant: [one-list, plus-number, plus-floats, plus-pairs]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,8 +29,10 @@ jobs:
         run: |
           export PATH="$HOME/.blood/bin:$PATH"
           case "${{ matrix.variant }}" in
-            flat-explicit) sed -i 's/priv corners: Vec<Corner> = \[\]/priv corners: Vec<Corner>/; s/priv corner_px: Vec<f32> = \[\]/priv corner_px: Vec<f32>/; s/^\(  *\)Canvas {$/&\n\1    corners: [], corner_px: []/' pkg/raster/canvas.blood;;
+            plus-number) git checkout -q f05bd63 -- pkg/raster; sed -i 's/^    priv line: Vec<u8>$/&\n    priv extra: u64 = 0/' pkg/raster/canvas.blood;;
+            plus-floats) git checkout -q f05bd63 -- pkg/raster; sed -i 's/^    priv line: Vec<u8>$/&\n    priv extra: Vec<f32> = []/' pkg/raster/canvas.blood;;
+            plus-pairs) git checkout -q f05bd63 -- pkg/raster; sed -i 's/^    priv line: Vec<u8>$/&\n    priv extra: Vec<(f32, f32)> = []/' pkg/raster/canvas.blood;;
           esac
-          git diff --stat -- pkg | tail -1
+          git diff HEAD --stat -- pkg | tail -1; grep -n 'priv extra\|priv corners' pkg/raster/canvas.blood
           /usr/bin/time -v blood check >o.txt 2>&1; grep -E 'rejected|refused|ok: check|Maximum resident|Elapsed' o.txt | cut -c1-330 | sort | uniq -c | sort -rn | head -8
           for t in 'a remembered corner' 'equal boxes have' 'analytic corner shadows' 'rounded shadows count'; do blood test "raster.$t" 2>&1 | grep -E 'fail|assert|rejected|listed=' | tail -4; done
