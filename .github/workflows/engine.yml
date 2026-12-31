@@ -12,7 +12,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v7
         with:
@@ -21,20 +21,30 @@ jobs:
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift 2>/dev/null || true
           packaging/ci/provision-compiler-memory.sh
-          free -g
+          # Compressed memory first, the disk only after it: a macOS machine of 7 GB builds this for the same reason.
+          sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" >/dev/null 2>&1 || true
+          if sudo modprobe zram 2>/dev/null; then
+            Z=$(sudo zramctl --find --size 14G --algorithm zstd || sudo zramctl --find --size 14G)
+            sudo mkswap "$Z" >/dev/null && sudo swapon -p 100 "$Z" && sudo sysctl -q vm.swappiness=150 vm.page-cluster=0
+          else echo "::warning::no zram"; fi
+          free -g; swapon --show
       - name: Tools
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang lld fonts-liberation binutils >/dev/null
       - name: Build
-        timeout-minutes: 60
+        timeout-minutes: 75
         run: |
           export PATH="$HOME/.blood/bin:$PATH"
-          sed -i 's/blood build app.main -o/blood build app.main --symbols -o/' install.sh
-          time ./install.sh build --prefix "$RUNNER_TEMP/stage"
+          export BLOOD_MAP="$RUNNER_TEMP/names.map"
+          (while sleep 60; do echo "[$(date +%T)] $(free -m | awk '/Mem/{printf "used %d MB, free %d MB",$3,$7} /Swap/{printf ", swap %d MB",$3}') load $(cut -d' ' -f1 /proc/loadavg)"; done) & W=$!
+          # The runner keeps some memory and a share of the time for itself, or GitHub loses touch with it.
+          sudo systemd-run --scope -q --uid="$(id -u)" --gid="$(id -g)" -p MemoryMax=13G -p CPUWeight=40 -p IOWeight=40 \
+            env PATH="$PATH" HOME="$HOME" BLOOD_MAP="$BLOOD_MAP" TMPDIR="$RUNNER_TEMP" bash -c 'time ./install.sh build --prefix "'"$RUNNER_TEMP"'/stage"'
+          kill $W
           mkdir -p "$RUNNER_TEMP/out"
-          cp "$RUNNER_TEMP/stage/bin/blood-browser" "$RUNNER_TEMP/out/blood-browser-names"
-          strip -o "$RUNNER_TEMP/out/blood-browser" "$RUNNER_TEMP/out/blood-browser-names"
+          cp "$RUNNER_TEMP/stage/bin/blood-browser" "$RUNNER_TEMP/out/"
+          [ -s "$BLOOD_MAP" ] && grep -E ' \.text|[0-9a-f]+ +[0-9a-f]+ +[0-9a-f]+ +[0-9]+ ' "$BLOOD_MAP" | grep -E '\.text' | gzip -9 >"$RUNNER_TEMP/out/names.map.gz" || true
           cd "$RUNNER_TEMP/out" && sha256sum blood-browser* | tee SHA256SUMS && ls -l
       - uses: actions/upload-artifact@v7
         with:

@@ -34,4 +34,4 @@ awk '
     if (i in found) print found[i]
     else if (plain[i] in other && count[plain[i]] <= 8) { printf "%s", other[plain[i]]; delete other[plain[i]] }
   } }' "$list" "$tmp/map" >"$tmp/list"
-"$real" "$@" $cache "-Wl,--symbol-ordering-file=$tmp/list" -Wl,--no-warn-symbol-ordering
+"$real" "$@" $cache "-Wl,--symbol-ordering-file=$tmp/list" -Wl,--no-warn-symbol-ordering ${BLOOD_MAP:+"-Wl,-Map=$BLOOD_MAP"}
