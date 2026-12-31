@@ -55,21 +55,22 @@ test "a remembered corner is the one integrated in place" {
         let k = kernel(sigma)
         let stride = corner_stride(k)
         let kept: Vec<Corner> = []
+        let px: Vec<f32> = []
         for size in [(12.0f32, 12.0f32), (18.0, 6.5), (-12.0, 12.0), (12.0, -30.0), (-7.25, -9.0)] {
             for from in [(40.0f32, 30.0f32), (40.5, 30.25), (57.31, 44.87)] {
-                let .Some(i) = corner_of(mut kept, k, sigma, from.0, from.1, size.0, size.1, stride) else { assert false; return }
+                let .Some(i) = corner_of(mut kept, mut px, k, sigma, from.0, from.1, size.0, size.1, stride) else { assert false; return }
                 for y in 0i32..100 {
                     let one: Vec<f32> = Vec.filled(120, 255.0)
                     let two = one.clone()
                     wedge(k, mut one, -5, y, from.0, from.1, 1.0, 1.0, base.Size { w: size.0, h: size.1 }, stride)
-                    kept[i].take(mut two, -5, y, from.0, from.1)
+                    kept[i].take(px, mut two, -5, y, from.0, from.1)
                     for x in 0..one.len() { assert (one[x] - two[x]).abs() < 0.4 }
                 }
             }
         }
         // The same corner further on is not made again.
         let n = kept.len()
-        assert corner_of(mut kept, k, sigma, 340.5, 930.25, 12.0, 12.0, stride) is .Some(_) && kept.len() == n
+        assert corner_of(mut kept, mut px, k, sigma, 340.5, 930.25, 12.0, 12.0, stride) is .Some(_) && kept.len() == n
     }
 }
 
