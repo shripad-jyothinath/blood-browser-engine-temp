@@ -24,5 +24,8 @@ jobs:
         shell: bash {0}
         run: |
           export PATH="$HOME/.blood/bin:$PATH"
+          for t in 'a remembered corner' 'equal boxes have' 'analytic corner shadows' 'a wide rounded corner' 'rounded shadows count' 'a shadow is half'; do
+            blood test "raster.$t" 2>&1 | grep -E 'fail|assert|rejected|listed=|-->' | tail -6
+          done
           blood test --all-reaching 'raster.' >"$RUNNER_TEMP/t.txt" 2>&1; tail -60 "$RUNNER_TEMP/t.txt"
           grep -qE 'failed=0 .*refused=0' "$RUNNER_TEMP/t.txt" && ! grep -q 'executed=0' "$RUNNER_TEMP/t.txt"

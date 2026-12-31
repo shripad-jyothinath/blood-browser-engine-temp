@@ -63,7 +63,7 @@ test "a remembered corner is the one integrated in place" {
                     let two = one.clone()
                     wedge(k, mut one, -5, y, from.0, from.1, 1.0, 1.0, base.Size { w: size.0, h: size.1 }, stride)
                     kept[i].take(mut two, -5, y, from.0, from.1)
-                    for x in 0..one.len() { assert (one[x] - two[x]).abs() < 1.0 }
+                    for x in 0..one.len() { assert (one[x] - two[x]).abs() < 0.4 }
                 }
             }
         }

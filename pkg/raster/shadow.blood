@@ -137,9 +137,10 @@ priv struct Corner {
 priv const CORNER_PIXELS: u64 = 262_144
 priv const CORNERS_KEPT: u64 = 48
 
-/// Corners are taken to lie on a grid of this many parts of a pixel, which moves a shadow of one pixel's
-/// sigma by less than one level and wider ones by less.
-priv const CORNER_GRID: f32 = 64.0
+/// Corners are taken to lie on a grid of this many parts of a pixel. Moving one by at most half a part each
+/// way changes a pixel by no more than 255 times the kernel's largest weight over this number: 0.4 of a level
+/// for a sigma of one pixel, less for wider ones. The most found over a grid of cases was 0.1.
+priv const CORNER_GRID: f32 = 256.0
 
 /// The pixel of a corner's coordinate and where in it the corner is, on the grid.
 priv fn split_px(v: f32) -> (i32, f32) {
