@@ -784,7 +784,11 @@ pub fn Ctx.layout_box(mut c: Ctx, b: u32, w: f32, h: f32, def: bool, cw: f32, ch
     let wraps = kind is .Flex && !row_axis(c.ls[i].flex_direction) && !(c.ls[i].flex_wrap is .NoWrap)
     if from_ratio && kind is .Flex && !wraps { lo = fmax(lo,ih); ih = std.f32.NAN }
     let contained = c.contained(b) && !(kind is .Replaced | .Table | .TableCell)
-    if contained && ih.is_nan() && kind is .Flex | .Grid { ih = fmin(fmax(lo,c.ls[i].room.h),fmax(lo,hi)) }
+    // The height is not one for the items of a column to shrink into: they keep their own and hang out of the
+    // box, as in Chrome. Shrunk to nothing, a list that is skipped while off the screen would run its texts
+    // together for a script that measures it, or until the next picture.
+    let column = kind is .Flex && !row_axis(c.ls[i].flex_direction)
+    if contained && ih.is_nan() && kind is .Flex | .Grid && !column { ih = fmin(fmax(lo,c.ls[i].room.h),fmax(lo,hi)) }
     if intrinsic_bound && kind is .Flex && !contained && !own.is_nan() && !row_axis(c.ls[i].flex_direction) && c.tx(b).mode is .HorizontalTb {
         // Items of a column shrink or grow into its height, so what they need is asked without one first: a side
         // bar of a full page's height with `min-height: max-content` is as high as all that is in it.

@@ -43,3 +43,26 @@ test "a loaded image with content-visibility hidden has its contain-intrinsic-si
         assert (rect(t,img.ix).w,rect(t,img.ix).h) == (c.1,c.2)
     }
 }
+
+test "the items of a contained column keep their heights" {
+    let d = dom.Document.new()
+    let h = d.create_element("html")
+    let box = d.create_element("div")
+    let one = d.create_element("p")
+    let two = d.create_element("p")
+    d.append(d.root,h)
+    d.append(h,box)
+    d.append(box,one)
+    d.append(box,two)
+    d.set_attr(one,base.atom.STYLE,"height:61px;margin:0;overflow:hidden")
+    d.set_attr(two,base.atom.STYLE,"height:30px;margin:0;overflow:hidden")
+    let db = fonts.FontDb.new()
+    let e = css.Engine.new(css.Media {})
+    for kind in ["contain:size","contain:strict","container-type:size","contain:size;contain-intrinsic-size:auto 40px"] {
+        d.set_attr(box,base.atom.STYLE,"display:flex;flex-direction:column;$kind")
+        let s = e.style_all(mut d)
+        let t = run(d,s,mut db,Map.new(),Options { viewport:base.Size { w:400.0,h:300.0 } })
+        assert rect(t,one.ix).h == 61.0 && rect(t,two.ix).h == 30.0 && rect(t,two.ix).y == 61.0
+        assert rect(t,box.ix).h == (if kind.contains("40px") { 40.0 } else { 0.0 })
+    }
+}
