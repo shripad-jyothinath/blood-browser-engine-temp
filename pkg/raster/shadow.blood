@@ -120,7 +120,7 @@ priv fn corner_area(k: Kernel, wx0: i32, wy0: i32, wx1: i32, wy1: i32, x0: f32, 
 /// buttons has a few of them however long it is. Integrating them again for each box took 87% of the
 /// time of a page with 30 cards.
 @derive(Copy)
-priv struct Corner {
+struct Corner {
     s: f32
     w: f32
     h: f32
@@ -156,7 +156,7 @@ priv fn split_px(v: f32) -> (i32, f32) {
 
 /// The place in `kept` of the corner at (`x0`, `y0`) that goes `w` and `h` inwards. `.None` when there is none or
 /// it is too large to keep.
-priv fn corner_of(mut kept: Vec<Corner>, mut px: Vec<f32>, k: Kernel, s: f32, x0: f32, y0: f32, w: f32, h: f32, stride: i32) -> Option<u64> {
+fn corner_of(mut kept: Vec<Corner>, mut px: Vec<f32>, k: Kernel, s: f32, x0: f32, y0: f32, w: f32, h: f32, stride: i32) -> Option<u64> {
     if w == 0.0 || h == 0.0 { return .None }
     let fx = split_px(x0).1
     let fy = split_px(y0).1
