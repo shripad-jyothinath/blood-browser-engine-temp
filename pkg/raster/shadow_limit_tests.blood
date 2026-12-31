@@ -49,3 +49,38 @@ test "rounded shadows count their corners as work, and stop at the limit" {
     full.shadow(p, 8.0, base.BLACK)
     assert at(full.pixels(), 150, 150).3 == 0
 }
+
+test "a remembered corner is the one integrated in place" {
+    for sigma in [1.0f32, 3.5, 7.0, 20.5] {
+        let k = kernel(sigma)
+        let stride = corner_stride(k)
+        let kept: Vec<Corner> = []
+        for size in [(12.0f32, 12.0f32), (18.0, 6.5), (-12.0, 12.0), (12.0, -30.0), (-7.25, -9.0)] {
+            for from in [(40.0f32, 30.0f32), (40.5, 30.25), (57.31, 44.87)] {
+                let at = corner_of(mut kept, k, sigma, from.0, from.1, size.0, size.1, stride)
+                assert at is .Some(i)
+                for y in 0i32..100 {
+                    let one: Vec<f32> = Vec.filled(120, 255.0)
+                    let two = one.clone()
+                    wedge(k, mut one, -5, y, from.0, from.1, 1.0, 1.0, base.Size { w: size.0, h: size.1 }, stride)
+                    kept[i].take(mut two, -5, y, from.0, from.1)
+                    for x in 0..one.len() { assert (one[x] - two[x]).abs() < 1.0 }
+                }
+            }
+        }
+        // The same corner further on is not made again.
+        let n = kept.len()
+        assert corner_of(mut kept, k, sigma, 340.5, 930.25, 12.0, 12.0, stride) is .Some(_) && kept.len() == n
+    }
+}
+
+test "equal boxes have equal shadows wherever they are" {
+    let c = Canvas.new(300, 120)
+    for x in [20.0f32, 160.0] {
+        let p = Path.new()
+        p.round_rect(rect(x, 30.0, 100.0, 60.0), Radii { tl: base.Size { w: 12.0, h: 12.0 }, tr: base.Size { w: 12.0, h: 12.0 }, bl: base.Size { w: 12.0, h: 12.0 }, br: base.Size { w: 12.0, h: 12.0 } })
+        assert box_shadow(mut c, p, 5.0, base.BLACK)
+    }
+    // The left half of one and of the other, where neither reaches the other.
+    for y in 0u32..120 { for x in 0u32..60 { assert at(c.pixels(), x + 5, y) == at(c.pixels(), x + 145, y) } }
+}
