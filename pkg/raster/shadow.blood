@@ -138,8 +138,10 @@ priv const CORNER_PIXELS: u64 = 262_144
 priv const CORNERS_KEPT: u64 = 48
 
 /// Corners are taken to lie on a grid of this many parts of a pixel. Moving one by at most half a part each
-/// way changes a pixel by no more than 255 times the kernel's largest weight over this number: 0.4 of a level
-/// for a sigma of one pixel, less for wider ones. The most found over a grid of cases was 0.1.
+/// way changes the integral by no more than 255 times the kernel's largest weight over this number: 0.4 of a
+/// level for a sigma of one pixel, less for wider ones and more for narrower ones. That is proven for the
+/// integral; the sum of slices that stands for it stayed within 63% of it in 104,000 random cases (0.4 of a
+/// level at most, for sigmas from 0.6).
 priv const CORNER_GRID: f32 = 256.0
 
 /// The pixel of a corner's coordinate and where in it the corner is, on the grid.
