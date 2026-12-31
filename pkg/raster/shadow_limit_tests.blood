@@ -57,8 +57,7 @@ test "a remembered corner is the one integrated in place" {
         let kept: Vec<Corner> = []
         for size in [(12.0f32, 12.0f32), (18.0, 6.5), (-12.0, 12.0), (12.0, -30.0), (-7.25, -9.0)] {
             for from in [(40.0f32, 30.0f32), (40.5, 30.25), (57.31, 44.87)] {
-                let at = corner_of(mut kept, k, sigma, from.0, from.1, size.0, size.1, stride)
-                assert at is .Some(i)
+                let .Some(i) = corner_of(mut kept, k, sigma, from.0, from.1, size.0, size.1, stride) else { assert false; return }
                 for y in 0i32..100 {
                     let one: Vec<f32> = Vec.filled(120, 255.0)
                     let two = one.clone()
