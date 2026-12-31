@@ -1,0 +1,37 @@
+name: Why
+on:
+  push:
+    branches: [why]
+permissions:
+  contents: read
+concurrency:
+  group: why
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [as-is, renamed, no-field, without]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          packaging/ci/provision-compiler-memory.sh >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq clang lld >/dev/null
+          ./install.sh toolchain 2>&1 | tail -1
+      - name: Check
+        shell: bash {0}
+        run: |
+          export PATH="$HOME/.blood/bin:$PATH"
+          case "${{ matrix.variant }}" in
+            renamed) sed -i 's/\bCorner\b/ShadowBend/g; s/\.take(mut row, x0/.lay_on(mut row, x0/; s/ShadowBend\.take(/ShadowBend.lay_on(/; s/\.take(mut two/.lay_on(mut two/; s/c\.corners\b/c.bends/g; s/priv corners:/priv bends:/' pkg/raster/canvas.blood pkg/raster/shadow.blood pkg/raster/shadow_limit_tests.blood;;
+            no-field) sed -i '/priv corners: Vec<Corner>/d; /integrated once for all that look the same/d' pkg/raster/canvas.blood; sed -i 's/let kept = std.mem.take(mut c.corners)/let kept: Vec<Corner> = []/; /c.corners = move kept/d' pkg/raster/shadow.blood;;
+            without) git checkout -q f05bd63 -- pkg/raster;;
+          esac
+          git diff --stat -- pkg | tail -1
+          /usr/bin/time -v blood check >o.txt 2>&1; grep -E 'rejected|refused|ok: check|Maximum resident|Elapsed' o.txt | cut -c1-330 | sort | uniq -c | sort -rn | head -8
