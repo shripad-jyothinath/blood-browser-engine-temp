@@ -40,7 +40,7 @@ jobs:
           (while sleep 60; do echo "[$(date +%T)] $(free -m | awk '/Mem/{printf "used %d MB, free %d MB",$3,$7} /Swap/{printf ", swap %d MB",$3}') load $(cut -d' ' -f1 /proc/loadavg)"; done) & W=$!
           # The runner keeps some memory and a share of the time for itself, or GitHub loses touch with it.
           sudo systemd-run --scope -q --uid="$(id -u)" --gid="$(id -g)" -p MemoryMax=13G -p CPUWeight=40 -p IOWeight=40 \
-            env PATH="$PATH" HOME="$HOME" BLOOD_MAP="$BLOOD_MAP" TMPDIR="$RUNNER_TEMP" bash -c 'set -e; ./install.sh toolchain; export PATH="$HOME/.blood/bin:$PATH"; export ORDER_CLANG="$(command -v clang)" BLOOD_CC="$PWD/tools/order/clang" BLOOD_DIRECT_LD=0; mkdir -p "'"$RUNNER_TEMP"'/stage/bin"; time bench/pgo/build.sh "'"$RUNNER_TEMP"'/stage/bin/blood-browser"'
+            env PATH="$PATH" HOME="$HOME" BLOOD_MAP="$BLOOD_MAP" TMPDIR="$RUNNER_TEMP" bash -c 'set -e; ./install.sh toolchain; export PATH="$HOME/.blood/bin:$PATH"; export BLOOD_CC="$(command -v clang)" BUILD_LIMIT=3000; mkdir -p "'"$RUNNER_TEMP"'/stage/bin"; time bench/pgo/build.sh "'"$RUNNER_TEMP"'/stage/bin/blood-browser"'
           kill $W
           mkdir -p "$RUNNER_TEMP/out"
           cp "$RUNNER_TEMP/stage/bin/blood-browser" "$RUNNER_TEMP/out/"
